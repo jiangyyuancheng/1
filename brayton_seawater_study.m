@@ -546,7 +546,8 @@ grid on;
 saveas(gcf, fullfile(output_dir, 'T26_T1_closure_residual.png'));
 
 figure('Name', 'Temperature Gradient');
-bar(seaTempsC, [T2 - T1; T3 - T2; T4 - T3; T4 - T5; T5 - T6; T6 - T1]');
+temp_gradients = [T2 - T1; T3 - T2; T4 - T3; T4 - T5; T5 - T6; T6 - T1]';
+bar(seaTempsC(:), temp_gradients);
 legend({'T2-T1', 'T3-T2', 'T4-T3', 'T4-T5', 'T5-T6', 'T6-T1'}, 'Location', 'best');
 xlabel('Sea Temperature (°C)');
 ylabel('Temperature Difference (°C)');

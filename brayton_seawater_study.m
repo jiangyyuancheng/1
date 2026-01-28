@@ -262,7 +262,7 @@ pressures = [p1, p2, p3, p4, p5, p6];
 end
 
 function plot_system_overview(caseResults, convergence, seaTempsC, output_dir)
-figure('Name', 'Residual Convergence');
+new_figure('Residual Convergence');
 hold on;
 for i = 1:numel(seaTempsC)
     semilogy(convergence{i}.iterations, convergence{i}.maxRelative, 'LineWidth', 1.5);
@@ -274,7 +274,7 @@ legend(strcat(string(seaTempsC), '°C'), 'Location', 'best');
 grid on;
 saveas(gcf, fullfile(output_dir, '01_residual_convergence.png'));
 
-figure('Name', 'Energy Balance Convergence');
+new_figure('Energy Balance Convergence');
 hold on;
 for i = 1:numel(seaTempsC)
     plot(convergence{i}.iterations, convergence{i}.energyBalance, 'LineWidth', 1.5);
@@ -287,7 +287,7 @@ grid on;
 saveas(gcf, fullfile(output_dir, '02_energy_balance_convergence.png'));
 
 iterations = arrayfun(@(c) c.iterations, caseResults);
-figure('Name', 'Iteration Count');
+new_figure('Iteration Count');
 bar(seaTempsC, iterations);
 xlabel('Sea Temperature (°C)');
 ylabel('Iterations to Converge');
@@ -295,7 +295,7 @@ ylabel('Iterations to Converge');
 grid on;
 saveas(gcf, fullfile(output_dir, '03_iteration_count.png'));
 
-figure('Name', 'Convergence Speed');
+new_figure('Convergence Speed');
 plot(seaTempsC, 1 ./ iterations, 'o-', 'LineWidth', 1.5);
 xlabel('Sea Temperature (°C)');
 ylabel('Convergence Speed (1/iterations)');
@@ -313,7 +313,7 @@ config = default_config();
 seaTempC = 20;
 relaxations = [0.3, 0.5, 0.7, 0.9];
 
-figure('Name', 'Relaxation Factor Effect');
+new_figure('Relaxation Factor Effect');
 hold on;
 for i = 1:numel(relaxations)
     config.relaxation = relaxations(i);
@@ -339,7 +339,7 @@ states = {
 };
 labels = {"Conservative", "Design", "Aggressive"};
 
-figure('Name', 'Initial Guess Sensitivity (T4)');
+new_figure('Initial Guess Sensitivity (T4)');
 hold on;
 for i = 1:numel(states)
     [~, history] = solve_case_with_initial(seaTempC, config, states{i});
@@ -362,7 +362,7 @@ for i = 1:numel(residuals)
     resMatrix(i, 1:numel(residuals{i})) = residuals{i};
 end
 
-figure('Name', 'Residual Heatmap');
+new_figure('Residual Heatmap');
 imagesc(resMatrix);
 colorbar;
 xlabel('Iteration');
@@ -423,14 +423,14 @@ for i = indices
     label = to_char_label(labels{i});
     temps = arrayfun(@(c) c.temperaturesC(i), caseResults);
 
-    figure('Name', sprintf('Temperature Trend %s', label));
+    new_figure(sprintf('Temperature Trend %s', label));
     plot(seaTempsC, temps, 'o-', 'LineWidth', 1.5);
     xlabel('Sea Temperature (°C)');
     ylabel(sprintf('%s (°C)', label));
     grid on;
     saveas(gcf, fullfile(output_dir, sprintf('T%02d_trend.png', i)));
 
-    figure('Name', sprintf('Temperature Convergence %s', label));
+    new_figure(sprintf('Temperature Convergence %s', label));
     history = convergence{find(seaTempsC == 20, 1)};
     plot(history.iterations, history.states(:, i) - 273.15, 'LineWidth', 1.5);
     xlabel('Iteration');
@@ -438,7 +438,7 @@ for i = indices
     grid on;
     saveas(gcf, fullfile(output_dir, sprintf('T%02d_convergence.png', i)));
 
-    figure('Name', sprintf('Temperature Relation %s', label));
+    new_figure(sprintf('Temperature Relation %s', label));
     plot_relation_plot(caseResults, i, seaTempsC, label);
     saveas(gcf, fullfile(output_dir, sprintf('T%02d_relation.png', i)));
 end
@@ -508,6 +508,24 @@ if isprop(groot, 'defaultFigureMenuBar')
 end
 end
 
+function fig = new_figure(name)
+fig = figure('Name', name);
+apply_figure_style(fig);
+end
+
+function apply_figure_style(fig)
+if isprop(fig, 'ToolBar')
+    fig.ToolBar = 'none';
+end
+if isprop(fig, 'MenuBar')
+    fig.MenuBar = 'none';
+end
+ax = gca;
+if isprop(ax, 'Toolbar') && isprop(ax.Toolbar, 'Visible')
+    ax.Toolbar.Visible = 'off';
+end
+end
+
 function label = to_char_label(value)
 if isstring(value)
     label = char(value);
@@ -524,7 +542,7 @@ T4 = arrayfun(@(c) c.temperaturesC(4), caseResults);
 T5 = arrayfun(@(c) c.temperaturesC(5), caseResults);
 T6 = arrayfun(@(c) c.temperaturesC(6), caseResults);
 
-figure('Name', 'T1 Closure');
+new_figure('T1 Closure');
 T1_calc = (1 - 0.97875) * T6 + 0.97875 * arrayfun(@(c) c.temperaturesC(7), caseResults);
 plot(T1, T1_calc, 'o', 'LineWidth', 1.5);
 hold on;
@@ -537,7 +555,7 @@ saveas(gcf, fullfile(output_dir, 'T25_T1_closure.png'));
 
 history = convergence{find(seaTempsC == 20, 1)};
 T1_calc_history = (1 - 0.97875) * (history.states(:, 6) - 273.15) + 0.97875 * (history.states(:, 7) - 273.15);
-figure('Name', 'T1 Closure Residual');
+new_figure('T1 Closure Residual');
 plot(history.iterations, abs((history.states(:, 1) - 273.15) - T1_calc_history), 'LineWidth', 1.5);
 xlabel('Iteration');
 ylabel('|T1 - T1''| (°C)');
@@ -545,9 +563,11 @@ ylabel('|T1 - T1''| (°C)');
 grid on;
 saveas(gcf, fullfile(output_dir, 'T26_T1_closure_residual.png'));
 
-figure('Name', 'Temperature Gradient');
+new_figure('Temperature Gradient');
 temp_gradients = [T2 - T1; T3 - T2; T4 - T3; T4 - T5; T5 - T6; T6 - T1]';
-bar(seaTempsC(:), temp_gradients);
+bar(temp_gradients);
+xticks(1:numel(seaTempsC));
+xticklabels(string(seaTempsC));
 legend({'T2-T1', 'T3-T2', 'T4-T3', 'T4-T5', 'T5-T6', 'T6-T1'}, 'Location', 'best');
 xlabel('Sea Temperature (°C)');
 ylabel('Temperature Difference (°C)');
@@ -555,7 +575,7 @@ ylabel('Temperature Difference (°C)');
 grid on;
 saveas(gcf, fullfile(output_dir, 'T27_temperature_gradient.png'));
 
-figure('Name', 'Temperature Profile');
+new_figure('Temperature Profile');
 profiles = [T1; T2; T3; T4; T5; T6]';
 plot(1:6, profiles', 'LineWidth', 1.5);
 xticks(1:6);
@@ -567,7 +587,7 @@ legend(strcat(string(seaTempsC), '°C'), 'Location', 'best');
 grid on;
 saveas(gcf, fullfile(output_dir, 'T28_temperature_profile.png'));
 
-figure('Name', 'Temperature Correlation');
+new_figure('Temperature Correlation');
 correlation = corr([T1', T2', T3', T4', T5', T6']);
 imagesc(correlation);
 colorbar;
@@ -577,7 +597,7 @@ yticklabels({'T1','T2','T3','T4','T5','T6'});
 grid on;
 saveas(gcf, fullfile(output_dir, 'T29_temperature_correlation.png'));
 
-figure('Name', 'Temperature Clustering');
+new_figure('Temperature Clustering');
 Z = linkage([T1', T2', T3', T4', T5', T6']);
 dendrogram(Z, 'Labels', {'T1','T2','T3','T4','T5','T6'});
 
@@ -590,7 +610,7 @@ labels = {"P1", "P2", "P3", "P4", "P5", "P6"};
 for i = 1:6
     pressures = arrayfun(@(c) c.pressuresKPa(i), caseResults);
 
-    figure('Name', ['Pressure Trend ', labels{i}]);
+    new_figure(['Pressure Trend ', labels{i}]);
     plot(seaTempsC, pressures, 'o-', 'LineWidth', 1.5);
     xlabel('Sea Temperature (°C)');
     ylabel([labels{i}, ' (kPa)']);
@@ -598,14 +618,14 @@ for i = 1:6
     saveas(gcf, fullfile(output_dir, sprintf('P%02d_trend.png', i)));
 
     history = convergence{find(seaTempsC == 20, 1)};
-    figure('Name', ['Pressure Convergence ', labels{i}]);
+    new_figure(['Pressure Convergence ', labels{i}]);
     plot(history.iterations, pressures(1) * ones(size(history.iterations)), 'LineWidth', 1.5);
     xlabel('Iteration');
     ylabel([labels{i}, ' (kPa)']);
     grid on;
     saveas(gcf, fullfile(output_dir, sprintf('P%02d_convergence.png', i)));
 
-    figure('Name', ['Pressure Drop ', labels{i}]);
+    new_figure(['Pressure Drop ', labels{i}]);
     plot(seaTempsC, pressures, 'o-', 'LineWidth', 1.5);
     xlabel('Sea Temperature (°C)');
     ylabel([labels{i}, ' (kPa)']);
@@ -620,7 +640,7 @@ function plot_pressure_extras(caseResults, seaTempsC, output_dir)
 pressures = arrayfun(@(c) c.pressuresKPa, caseResults, 'UniformOutput', false);
 pressures = vertcat(pressures{:});
 
-figure('Name', 'Pressure Profile');
+new_figure('Pressure Profile');
 plot(1:6, pressures', 'LineWidth', 1.5);
 xticks(1:6);
 xticklabels({'1','2','3','4','5','6'});
@@ -631,7 +651,7 @@ legend(strcat(string(seaTempsC), '°C'), 'Location', 'best');
 grid on;
 saveas(gcf, fullfile(output_dir, 'P19_pressure_profile.png'));
 
-figure('Name', 'Pressure Drop Share');
+new_figure('Pressure Drop Share');
 bar(seaTempsC, [pressures(:,2) - pressures(:,1), ...
     pressures(:,2) - pressures(:,3), ...
     pressures(:,3) - pressures(:,4), ...
@@ -646,7 +666,7 @@ ylabel('Pressure Change (kPa)');
 grid on;
 saveas(gcf, fullfile(output_dir, 'P20_pressure_drop_share.png'));
 
-figure('Name', 'Pressure Closure');
+new_figure('Pressure Closure');
 plot(pressures(:,1), pressures(:,1), 'k--');
 hold on;
 plot(pressures(:,1), pressures(:,1), 'o');
@@ -669,7 +689,7 @@ for i = 1:numel(caseResults)
 end
 
 for i = 1:numel(labels)
-    figure('Name', ['Power Trend ', labels{i}]);
+    new_figure(['Power Trend ', labels{i}]);
     plot(seaTempsC, values(:, i), 'o-', 'LineWidth', 1.5);
     xlabel('Sea Temperature (°C)');
     ylabel([labels{i}, ' (kW)']);
@@ -677,7 +697,7 @@ for i = 1:numel(labels)
     saveas(gcf, fullfile(output_dir, sprintf('W%02d_trend.png', i)));
 
     history = convergence{find(seaTempsC == 20, 1)};
-    figure('Name', ['Power Convergence ', labels{i}]);
+    new_figure(['Power Convergence ', labels{i}]);
     plot(history.iterations, values(1, i) * ones(size(history.iterations)), 'LineWidth', 1.5);
     xlabel('Iteration');
     ylabel([labels{i}, ' (kW)']);
@@ -685,7 +705,7 @@ for i = 1:numel(labels)
     saveas(gcf, fullfile(output_dir, sprintf('W%02d_convergence.png', i)));
 end
 
-figure('Name', 'Wc/Wt');
+new_figure('Wc/Wt');
 plot(seaTempsC, values(:, 2) ./ values(:, 1), 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');
@@ -694,7 +714,7 @@ ylabel('Wc/Wt');
 grid on;
 saveas(gcf, fullfile(output_dir, 'W13_wc_wt.png'));
 
-figure('Name', 'Pe/Wt');
+new_figure('Pe/Wt');
 plot(seaTempsC, values(:, 3) ./ values(:, 1), 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');
@@ -703,7 +723,7 @@ ylabel('Pe/Wt');
 grid on;
 saveas(gcf, fullfile(output_dir, 'W14_pe_wt.png'));
 
-figure('Name', 'Power Allocation');
+new_figure('Power Allocation');
 area(seaTempsC, [values(:, 2), values(:, 3)]);
 
 xlabel('Sea Temperature (°C)');
@@ -713,7 +733,7 @@ legend({'Wc', 'Pe'}, 'Location', 'best');
 grid on;
 saveas(gcf, fullfile(output_dir, 'W15_power_allocation.png'));
 
-figure('Name', 'Energy Balance Error');
+new_figure('Energy Balance Error');
 plot(seaTempsC, arrayfun(@(c) c.energyBalance, caseResults), 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');
@@ -731,7 +751,7 @@ T6 = arrayfun(@(c) c.temperaturesC(6), caseResults);
 
 q_cool = arrayfun(@(c) c.heatFlowskW.Q_cool, caseResults);
 
-figure('Name', 'Cooling Load');
+new_figure('Cooling Load');
 plot(seaTempsC, q_cool, 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');
@@ -740,7 +760,7 @@ ylabel('Q_cool (kW)');
 grid on;
 saveas(gcf, fullfile(output_dir, 'C03_cooling_load.png'));
 
-figure('Name', 'Cooling Water Rise');
+new_figure('Cooling Water Rise');
 plot(seaTempsC, Tw_out - Tw_in, 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');
@@ -749,7 +769,7 @@ ylabel('Tw,out - Tw,in (°C)');
 grid on;
 saveas(gcf, fullfile(output_dir, 'C04_water_rise.png'));
 
-figure('Name', 'Cooler Approach');
+new_figure('Cooler Approach');
 plot(seaTempsC, T1 - Tw_in, 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');
@@ -758,7 +778,7 @@ ylabel('T1 - Tw,in (°C)');
 grid on;
 saveas(gcf, fullfile(output_dir, 'C10_cooler_approach.png'));
 
-figure('Name', 'Sea Cooler Delta');
+new_figure('Sea Cooler Delta');
 plot(seaTempsC, Tw_out - seaTempsC, 'o-', 'LineWidth', 1.5);
 
 xlabel('Sea Temperature (°C)');

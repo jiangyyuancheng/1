@@ -6,6 +6,8 @@ config = default_config();
 seaTempsC = [4 10 15 20 25 30];
 numCases = numel(seaTempsC);
 
+configure_figure_defaults();
+
 caseResults = repmat(empty_case(), numCases, 1);
 convergence = cell(numCases, 1);
 
@@ -418,25 +420,26 @@ labels = {"T1", "T2", "T3", "T4", "T5", "T6", "Tw,in", "Tw,out"};
 indices = 1:8;
 
 for i = indices
+    label = to_char_label(labels{i});
     temps = arrayfun(@(c) c.temperaturesC(i), caseResults);
 
-    figure('Name', ['Temperature Trend ', labels{i}]);
+    figure('Name', sprintf('Temperature Trend %s', label));
     plot(seaTempsC, temps, 'o-', 'LineWidth', 1.5);
     xlabel('Sea Temperature (°C)');
-    ylabel([labels{i}, ' (°C)']);
+    ylabel(sprintf('%s (°C)', label));
     grid on;
     saveas(gcf, fullfile(output_dir, sprintf('T%02d_trend.png', i)));
 
-    figure('Name', ['Temperature Convergence ', labels{i}]);
+    figure('Name', sprintf('Temperature Convergence %s', label));
     history = convergence{find(seaTempsC == 20, 1)};
     plot(history.iterations, history.states(:, i) - 273.15, 'LineWidth', 1.5);
     xlabel('Iteration');
-    ylabel([labels{i}, ' (°C)']);
+    ylabel(sprintf('%s (°C)', label));
     grid on;
     saveas(gcf, fullfile(output_dir, sprintf('T%02d_convergence.png', i)));
 
-    figure('Name', ['Temperature Relation ', labels{i}]);
-    plot_relation_plot(caseResults, i, seaTempsC, labels{i});
+    figure('Name', sprintf('Temperature Relation %s', label));
+    plot_relation_plot(caseResults, i, seaTempsC, label);
     saveas(gcf, fullfile(output_dir, sprintf('T%02d_relation.png', i)));
 end
 
@@ -490,7 +493,27 @@ switch index
 end
 
 grid on;
-title(['Relation for ', label]);
+title(sprintf('Relation for %s', label));
+end
+
+function configure_figure_defaults()
+if isprop(groot, 'defaultAxesToolbarVisible')
+    set(groot, 'defaultAxesToolbarVisible', 'off');
+end
+if isprop(groot, 'defaultFigureToolBar')
+    set(groot, 'defaultFigureToolBar', 'none');
+end
+if isprop(groot, 'defaultFigureMenuBar')
+    set(groot, 'defaultFigureMenuBar', 'none');
+end
+end
+
+function label = to_char_label(value)
+if isstring(value)
+    label = char(value);
+else
+    label = value;
+end
 end
 
 function plot_temperature_extras(caseResults, convergence, seaTempsC, output_dir)
